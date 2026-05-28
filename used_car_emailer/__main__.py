@@ -50,11 +50,20 @@ def collect_listings(config: SearchConfig) -> tuple[list, dict[str, str]]:
     return deduplicate(all_listings), source_status
 
 
+def _load_dotenv_if_present() -> None:
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv()
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    _load_dotenv_if_present()
     search_cfg = SearchConfig()
     email_cfg = EmailConfig()
 

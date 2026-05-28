@@ -47,16 +47,19 @@ Password.
 ```bash
 pip install -r used_car_emailer/requirements.txt
 
-# Just print the email body, no SMTP needed:
+# One-time: copy the template and fill in your secrets.
+cp .env.example .env
+$EDITOR .env   # .env is gitignored
+
+# Print the email body without sending (no SMTP creds required):
 python -m used_car_emailer --dry-run
 
-# Send for real:
-MARKETCHECK_API_KEY=your_marketcheck_key \
-GMAIL_USER=you@gmail.com \
-GMAIL_APP_PASSWORD='xxxx xxxx xxxx xxxx' \
-RECIPIENT_EMAIL=you@gmail.com \
-  python -m used_car_emailer
+# Send for real (auto-loads .env):
+python -m used_car_emailer
 ```
+
+If you'd rather not use a `.env` file, set the same variables in your shell
+environment — `python-dotenv` only reads them if a `.env` is present.
 
 ## Caveats
 

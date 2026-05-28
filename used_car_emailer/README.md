@@ -1,7 +1,12 @@
 # used_car_emailer
 
-Daily 7 AM ET email of reliable used cars for sale near Raleigh, NC, scraped
-from Cars.com, CarGurus, and AutoTrader.
+Daily 7 AM ET email of reliable used cars for sale near Raleigh, NC, sourced
+from the [MarketCheck Cars API](https://www.marketcheck.com/apis) (free tier,
+~1,000 calls/month — well within budget for one daily query).
+
+The Cars.com / CarGurus / AutoTrader HTTP scrapers are still in the tree
+(`scrapers/cars_com.py`, etc.) but disabled — re-enable them by adding them
+back to the `SCRAPERS` tuple in `scrapers/__init__.py`.
 
 ## What it does
 
@@ -27,11 +32,12 @@ the Actions tab with an optional `dry_run` flag.
 
 Set these under **Settings → Secrets and variables → Actions**:
 
-| Secret               | Value                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `GMAIL_USER`         | The Gmail address that sends the email                                                      |
-| `GMAIL_APP_PASSWORD` | A [Gmail App Password](https://support.google.com/accounts/answer/185833) (not your normal password) |
-| `RECIPIENT_EMAIL`    | *(optional)* defaults to `fitzpatrick.ry@gmail.com`                                         |
+| Secret                | Value                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `MARKETCHECK_API_KEY` | Your MarketCheck API key (sign up at https://www.marketcheck.com/apis)                      |
+| `GMAIL_USER`          | The Gmail address that sends the email                                                      |
+| `GMAIL_APP_PASSWORD`  | A [Gmail App Password](https://support.google.com/accounts/answer/185833) (not your normal password) |
+| `RECIPIENT_EMAIL`     | *(optional)* defaults to `fitzpatrick.ry@gmail.com`                                         |
 
 Gmail requires 2-Step Verification to be enabled before you can create an App
 Password.
@@ -45,6 +51,7 @@ pip install -r used_car_emailer/requirements.txt
 python -m used_car_emailer --dry-run
 
 # Send for real:
+MARKETCHECK_API_KEY=your_marketcheck_key \
 GMAIL_USER=you@gmail.com \
 GMAIL_APP_PASSWORD='xxxx xxxx xxxx xxxx' \
 RECIPIENT_EMAIL=you@gmail.com \
@@ -53,18 +60,14 @@ RECIPIENT_EMAIL=you@gmail.com \
 
 ## Caveats
 
-- Cars.com / CarGurus / AutoTrader all run bot-protection (Cloudflare,
-  Akamai, etc.). Simple HTTP scraping works some of the time but **will
-  occasionally be blocked**, especially from datacenter IPs like the GitHub
-  Actions runner pool. Expect intermittent zero-result mornings.
-- If a source consistently returns zero, options are:
-  1. Swap in a paid aggregator API (e.g. MarketCheck) — most reliable.
-  2. Use a headless browser (Playwright) with stealth plugins — heavier.
-  3. Add a residential-proxy provider — extra cost, more reliable IPs.
-- The scrapers rely on private JSON shapes (Next.js islands, internal
-  endpoints). These can change without warning; if you start getting empty
-  results, the parsers in `scrapers/` are the place to look.
-- This is for personal, low-volume use. Respect each site's Terms of Service.
+- The MarketCheck free tier ("Start") allows ~1,000 calls/month. One daily
+  run uses ~30/month, so there's plenty of headroom for re-runs and manual
+  triggers.
+- The disabled HTTP scrapers (Cars.com / CarGurus / AutoTrader) hit
+  bot-protection (Cloudflare, Akamai) from datacenter IPs and frequently
+  return 0 results. They're kept in the tree as a fallback but not run by
+  default.
+- This is for personal, low-volume use. Respect each provider's terms.
 
 ## Layout
 
@@ -76,8 +79,9 @@ used_car_emailer/
   email_render.py     # HTML/text rendering + dedupe
   mailer.py           # Gmail SMTP send
   scrapers/
-    cars_com.py
-    cargurus.py
-    autotrader.py
+    marketcheck.py    # active source
+    cars_com.py       # disabled (kept as fallback)
+    cargurus.py       # disabled (kept as fallback)
+    autotrader.py     # disabled (kept as fallback)
     _common.py
 ```

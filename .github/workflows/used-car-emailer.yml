@@ -1,0 +1,42 @@
+name: Daily used-car email
+
+on:
+  schedule:
+    # 11:00 UTC = 7:00 AM EDT (and 6:00 AM EST during the winter months).
+    # GitHub Actions cron does not support timezones, only UTC.
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print the email body instead of sending it"
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: used_car_emailer/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r used_car_emailer/requirements.txt
+
+      - name: Send daily email
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m used_car_emailer --dry-run
+          else
+            python -m used_car_emailer
+          fi
